@@ -67,13 +67,13 @@ export async function ladeBewertungenAction(modulName: string): Promise<Bewertun
     // Usernamen der Bewertenden nachladen (kein direkter FK bewertung -> profiles,
     // daher zweite Abfrage statt Join)
     const userIds = [...new Set(rows.map((row) => row.user_id))];
-    const {data: profiles} = await supabase
-        .from("profiles")
+    const {data: public_profiles} = await supabase
+        .from("public_profiles")
         .select("id, username")
         .in("id", userIds);
 
     const namen = new Map<string, string>(
-        (profiles ?? []).map((p: { id: string; username: string | null }) => [p.id, p.username ?? "Anonym"])
+        (public_profiles ?? []).map((p: { id: string; username: string | null }) => [p.id, p.username ?? "Anonym"])
     );
 
     return rows.map((row) => zuBewertung(row, namen.get(row.user_id) ?? "Anonym", row.user_id === user.id));
@@ -133,7 +133,6 @@ export async function loescheBewertungAction(bewertungId: string): Promise<void>
 
     if (error) {
         console.error("Fehler beim Löschen der Bewertung:", error);
-        throw error;
     }
 }
 
@@ -151,7 +150,7 @@ export async function reportReviewAction(reviewId: string) {
     .single();
 
   if (existing) {
-    throw new Error("Du hast diesen Beitrag bereits gemeldet");
+    return {success:false, error:"Du hast diesen Beitrag bereits gemeldet"};
   }
 
   const { error } = await supabase
@@ -162,9 +161,9 @@ export async function reportReviewAction(reviewId: string) {
     });
 
   if (error?.code === "23505") {
-    throw new Error("Du hast diesen Beitrag bereits gemeldet");
+    return{success: false, error :"Du hast diesen Beitrag bereits gemeldet"};
   }
-  if (error) throw new Error("Fehler beim Melden: " + error.message);
+  if (error) return{success: false, error :"Fehler beim Melden: " + error.message};
 
   return { success: true };
 }

@@ -9,6 +9,9 @@ const withPWA= withPWAInit({
     disable: process.env.NODE_ENV==="development",
 });
 const nextConfig: NextConfig = {
+    agentRules: false,
+    experimental: {
+        agentUpgrade: false},
     async headers() {
         return [
             {

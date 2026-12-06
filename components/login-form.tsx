@@ -1,12 +1,11 @@
 "use client";
 
-import {createClient} from "@/lib/supabase/client";
 import Image from "next/image";
 import {Label} from "@/components/ui/label";
 import Link from "next/link";
-import {useRouter} from "next/navigation";
 import {useState} from "react";
-import {Mail, Lock, AlertCircle, Loader2} from 'lucide-react';
+import {Mail, Lock, AlertCircle, Loader2} from "lucide-react";
+import {Identifier_Login} from "@/app/auth/login/actions";
 
 export function LoginForm({
                               className,
@@ -16,41 +15,14 @@ export function LoginForm({
     const [password, setPassword] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
-    const router = useRouter();
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
-        const supabase = createClient();
-        let loginEmail = identifier;
         setIsLoading(true);
         setError(null);
-        try {
-            if (!identifier.includes("@")) {
-                const {data: fetchedEmail, error: rpcError} = await supabase.rpc(
-                    "get_email_by_username",
-                    {passed_username: identifier}
-                );
-                if (rpcError || !fetchedEmail) {
-                    throw new Error("Benutzername nicht gefunden.");
-                }
-                loginEmail = fetchedEmail;
-            }
-
-            const {error: signInError} = await supabase.auth.signInWithPassword({
-                email: loginEmail,
-                password: password,
-            });
-
-            if (signInError) {
-                if (signInError.message.toLowerCase().includes("invalid login credentials")) {
-                    throw new Error("Passwort ist falsch.");
-                }
-                throw signInError;
-            }
-            router.push("/protected/settings");
-
-        } catch (error: unknown) {
-            setError(error instanceof Error ? error.message : "Ein unbekannter Fehler ist aufgetreten.");
+        const result = await Identifier_Login(identifier, password);
+        if (!result || result?.error) {
+            setError(result?.error || null);
             setIsLoading(false);
         }
     };
@@ -61,7 +33,7 @@ export function LoginForm({
                 &larr; Zurück zur Startseite
             </Link>
             <div className="flex flex-col shadow-xl/30 p-6 rounded-2xl">
-                <header className="flex flex-col gap-4">
+                <header className="flex flex-col gap-2">
                     <div className="flex justify-start items-center gap-6">
                         <div className="relative size-12">
                             <Image src="/logo/Compass-dark.svg" fill alt="logo-navis" loading="eager"
@@ -79,12 +51,12 @@ export function LoginForm({
                         <h1 className="text-3xl font-bold">Anmelden</h1>
                         <p>Melde dich an, um deinen Studienplan zu verwalten</p>
                         <form onSubmit={handleLogin}>
-                            <div className="flex flex-col gap-4">
+                            <div className="flex flex-col gap-2">
 
                                 {/* Error Alert */}
                                 {error && (
                                     <div
-                                        className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950/40 px-4 py-3">
+                                        className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950/40 px-2 py-3">
                                         <AlertCircle className="mt-0.5 size-4 shrink-0 text-red-500"/>
                                         <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
                                     </div>
@@ -95,6 +67,7 @@ export function LoginForm({
                                     <Mail className="absolute left-3 size-4 text-muted-foreground"/>
                                     <input
                                         id="identifier"
+                                        autoComplete="username"
                                         className="flex h-10 w-full rounded-md border border-input pl-10 pr-3 text-sm outline-none"
                                         placeholder="m@example.com oder Benutzername"
                                         required
@@ -114,6 +87,7 @@ export function LoginForm({
                                     <Lock className="absolute left-3 size-4 text-muted-foreground"/>
                                     <input
                                         id="password"
+                                        autoComplete="current-password"
                                         className="flex h-10 w-full rounded-md border border-input bg-background pl-10 pr-3 py-2 text-sm ring-offset-background outline-none placeholder:text-muted-foreground"
                                         placeholder="Dein Passwort"
                                         required
